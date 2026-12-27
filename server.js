@@ -1,3 +1,4 @@
+
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -15,7 +16,6 @@ const sessions = new Map();
 
 const MAX_BODY_SIZE = 100_000;
 const MAX_PROMPT_LENGTH = 12_000;
-
 
 const SYSTEM_PROMPT = `
 Você é CODE.AI, uma inteligência artificial especializada
@@ -79,7 +79,6 @@ function sendJSON(res, status, data) {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store"
     });
-
     res.end(JSON.stringify(data));
 }
 
@@ -88,7 +87,6 @@ function sendHTML(res, status, html) {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store"
     });
-
     res.end(html);
 }
 
@@ -107,7 +105,6 @@ function createServerSession() {
     };
 
     sessions.set(id, session);
-
     return session;
 }
 
@@ -143,7 +140,7 @@ function readJSON(req) {
 async function askAI(messages) {
     if (!AI_API_KEY || !AI_MODEL) {
         throw new Error(
-            "Configure AI_API_KEY e AI_MODEL no arquivo .env."
+            "Configure AI_API_KEY e AI_MODEL."
         );
     }
 
@@ -151,15 +148,12 @@ async function askAI(messages) {
         `${AI_BASE_URL}/chat/completions`,
         {
             method: "POST",
-
             headers: {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${AI_API_KEY}`
             },
-
             body: JSON.stringify({
                 model: AI_MODEL,
-
                 messages: [
                     {
                         role: "system",
@@ -167,10 +161,8 @@ async function askAI(messages) {
                     },
                     ...messages
                 ],
-
                 temperature: 0.4
             }),
-
             signal: AbortSignal.timeout(90_000)
         }
     );
@@ -182,8 +174,7 @@ async function askAI(messages) {
             result.error?.message ||
             `A API respondeu com HTTP ${response.status}.`;
 
-        console.error("Erro da API de IA:", message);
-
+        console.error("Erro da API:", message);
         throw new Error(message);
     }
 
@@ -205,7 +196,6 @@ const server = http.createServer(async (req, res) => {
     );
 
     try {
-
         // Página principal
         if (
             req.method === "GET" &&
@@ -227,9 +217,11 @@ const server = http.createServer(async (req, res) => {
                 });
             }
 
-            const html = fs.readFileSync(htmlPath, "utf8");
-
-            return sendHTML(res, 200, html);
+            return sendHTML(
+                res,
+                200,
+                fs.readFileSync(htmlPath, "utf8")
+            );
         }
 
         // Verificação do backend
@@ -244,7 +236,7 @@ const server = http.createServer(async (req, res) => {
             });
         }
 
-        // Cria uma sessão
+        // Criar sessão
         if (
             req.method === "POST" &&
             url.pathname === "/api/session"
@@ -261,7 +253,7 @@ const server = http.createServer(async (req, res) => {
             });
         }
 
-        // Verifica uma sessão
+        // Verificar sessão
         if (
             req.method === "GET" &&
             url.pathname.startsWith("/api/session/")
@@ -289,13 +281,12 @@ const server = http.createServer(async (req, res) => {
             });
         }
 
-        // Geração de respostas da IA
+        // Gerar resposta da IA
         if (
             req.method === "POST" &&
             url.pathname === "/api/generate"
         ) {
             const body = await readJSON(req);
-
             const { serverID, prompt } = body;
 
             if (!serverID || !sessions.has(serverID)) {
@@ -324,52 +315,24 @@ const server = http.createServer(async (req, res) => {
 
             const session = sessions.get(serverID);
 
-            // Adiciona a mensagem do usuário
             session.messages.push({
                 role: "user",
                 content: prompt.trim()
             });
 
-            // Mantém o histórico limitado
-            if (
-                session.messages.length >
-                MAX_HISTORY_MESSAGES
-            ) {
-                session.messages.splice(
-                    0,
-                    session.messages.length -
-                    MAX_HISTORY_MESSAGES
-                );
-            }
-
-            // Envia o histórico para a IA
             let answer;
 
             try {
                 answer = await askAI(session.messages);
             } catch (error) {
-                // Remove a mensagem caso a API falhe
                 session.messages.pop();
                 throw error;
             }
 
-            // Salva a resposta da IA
             session.messages.push({
                 role: "assistant",
                 content: answer
             });
-
-            // Limita novamente o histórico
-            if (
-                session.messages.length >
-                MAX_HISTORY_MESSAGES
-            ) {
-                session.messages.splice(
-                    0,
-                    session.messages.length -
-                    MAX_HISTORY_MESSAGES
-                );
-            }
 
             return sendJSON(res, 200, {
                 success: true,
@@ -392,21 +355,21 @@ const server = http.createServer(async (req, res) => {
         if (error.message === "INVALID_JSON") {
             return sendJSON(res, 400, {
                 success: false,
-                error: "O corpo da solicitação não contém JSON válido."
+                error: "JSON inválido."
             });
         }
 
         if (error.message === "BODY_TOO_LARGE") {
             return sendJSON(res, 413, {
                 success: false,
-                error: "A solicitação excedeu o tamanho permitido."
+                error: "Solicitação muito grande."
             });
         }
 
         if (error.name === "TimeoutError") {
             return sendJSON(res, 504, {
                 success: false,
-                error: "A IA demorou demais para responder. Tente novamente."
+                error: "A IA demorou demais para responder."
             });
         }
 
