@@ -229,6 +229,19 @@ const server = http.createServer(async (req, res) => {
             });
 
             return res.end(icon);
+        }        if (
+            req.method === "GET" &&
+            url.pathname === "/sitemap.xml"
+        ) {
+            const sitemap = fs.readFileSync(
+                path.join(__dirname, "public", "sitemap.xml")
+            );
+
+            res.writeHead(200, {
+                "Content-Type": "application/xml; charset=utf-8"
+            });
+
+            return res.end(sitemap);
         }
 
         // CADASTRO
