@@ -1,0 +1,627 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>code.ai</title>
+
+<style>
+:root {
+    --bg: #090b10;
+    --panel: #11151e;
+    --panel2: #191f2c;
+    --border: #293144;
+    --text: #f1f5ff;
+    --muted: #8994a8;
+    --accent: #806dff;
+    --green: #38d9a9;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+}
+
+button, textarea { font: inherit; }
+
+.app {
+    min-height: 100vh;
+    display: flex;
+}
+
+.sidebar {
+    width: 255px;
+    flex-shrink: 0;
+    background: #0d1017;
+    border-right: 1px solid var(--border);
+    padding: 24px 18px;
+    display: flex;
+    flex-direction: column;
+}
+
+.logo {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+.logo span { color: var(--accent); }
+
+.subtitle {
+    font-size: 10px;
+    color: var(--muted);
+    margin: 7px 0 35px;
+}
+
+.section-label {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    margin: 20px 0 12px;
+}
+
+.server-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px;
+}
+
+.server-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+}
+
+.server-id {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.server-id strong {
+    display: block;
+    color: var(--text);
+    overflow-wrap: anywhere;
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+.capabilities {
+    color: #aab3c4;
+    font-size: 12px;
+    line-height: 2;
+}
+
+.sidebar-info {
+    margin-top: auto;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    height: 65px;
+    border-bottom: 1px solid var(--border);
+    padding: 0 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.topbar-title { font-size: 13px; }
+
+.badge {
+    color: var(--green);
+    background: #10251f;
+    border: 1px solid #245343;
+    border-radius: 20px;
+    padding: 7px 11px;
+    font-size: 10px;
+}
+
+.workspace {
+    width: 100%;
+    max-width: 1000px;
+    min-height: calc(100vh - 65px);
+    margin: auto;
+    padding: 30px 24px 15px;
+    display: flex;
+    flex-direction: column;
+}
+
+.welcome {
+    text-align: center;
+    margin: 45px 0 30px;
+}
+
+.welcome h1 {
+    font-size: clamp(30px, 5vw, 47px);
+    letter-spacing: -2px;
+    margin: 0 0 12px;
+}
+
+.welcome h1 span { color: var(--accent); }
+
+.welcome p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.suggestions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.suggestion {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.suggestion:hover { border-color: var(--accent); }
+
+.suggestion strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 7px;
+}
+
+.suggestion small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.chat {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.message {
+    max-width: 90%;
+    padding: 14px 16px;
+    border-radius: 13px;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.message.user {
+    align-self: flex-end;
+    background: #252044;
+    border: 1px solid #393064;
+}
+
+.message.ai {
+    align-self: flex-start;
+    background: var(--panel);
+    border: 1px solid var(--border);
+}
+
+.message-label {
+    display: block;
+    font-size: 10px;
+    font-weight: bold;
+    color: var(--green);
+    margin-bottom: 8px;
+}
+
+.message.user .message-label { color: #b5aaff; }
+
+.message > div:not(.message-label) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+
+}
+/* FORMATAÇÃO MARKDOWN */
+
+.message-content {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+}
+
+.message-content h1,
+.message-content h2,
+.message-content h3 {
+    margin: 18px 0 10px;
+    color: var(--text);
+}
+
+.message-content p {
+    margin: 10px 0;
+}
+
+.message-content ul,
+.message-content ol {
+    padding-left: 25px;
+}
+
+.message-content pre {
+    background: #080b11;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px;
+    overflow-x: auto;
+    white-space: pre;
+}
+
+.message-content code {
+    background: #080b11;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+}
+
+.message-content pre code {
+    padding: 0;
+    background: transparent;
+}
+
+.message-content blockquote {
+    border-left: 3px solid var(--accent);
+    padding-left: 12px;
+    color: var(--muted);
+}
+
+.message-content a {
+    color: var(--accent);
+}
+.input-area {
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+    padding: 12px 0;
+}
+
+.input-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+}
+
+.input-box:focus-within { border-color: var(--accent); }
+
+textarea {
+    display: block;
+    width: 100%;
+    min-height: 75px;
+    max-height: 220px;
+    resize: vertical;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+}
+
+textarea::placeholder { color: #69748a; }
+
+.input-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.input-hint {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.send-button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 10px 17px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.send-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.footer {
+    color: var(--muted);
+    font-size: 10px;
+    text-align: center;
+    padding: 10px;
+}
+
+@media(max-width: 700px) {
+    .sidebar { display: none; }
+    .workspace { padding: 20px 14px; }
+    .suggestions { grid-template-columns: 1fr; }
+    .message { max-width: 98%; }
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+
+</head>
+
+<body>
+<div class="app">
+
+    <aside class="sidebar">
+        <div class="logo">code<span>.ai</span></div>
+        <div class="subtitle">YOUR AI DEVELOPMENT ENVIRONMENT</div>
+
+        <div class="section-label">SEU SERVIDOR</div>
+
+        <div class="server-card">
+            <div class="server-status">
+                <div class="status-dot"></div>
+                <strong id="serverStatus">Conectando...</strong>
+            </div>
+
+            <div class="server-id">
+                IDENTIFICAÇÃO
+                <strong id="serverID">Aguardando...</strong>
+            </div>
+        </div>
+
+        <div class="section-label">CAPACIDADES</div>
+        <div class="capabilities">
+            ◈ Desenvolvimento de jogos<br>
+            ◈ Criação de sites<br>
+            ◈ Aplicativos<br>
+            ◈ Scripts e automações<br>
+            ◈ Múltiplas linguagens
+        </div>
+
+        <div class="sidebar-info">
+            code.ai<br>
+            AI DEVELOPMENT SYSTEM<br>
+            Version 1.0
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div class="topbar-title">Workspace / AI Assistant</div>
+            <div class="badge">● SYSTEM ONLINE</div>
+        </header>
+
+        <section class="workspace">
+            <div class="welcome" id="welcome">
+                <h1>Build anything with <span>code.ai</span></h1>
+                <p>
+                    Transforme suas ideias em código.<br>
+                    Jogos, sites, aplicativos e muito mais.
+                </p>
+            </div>
+
+            <div class="suggestions" id="suggestions">
+                <button class="suggestion"
+                    onclick="useSuggestion('Crie um jogo 2D em HTML, CSS e JavaScript.')">
+                    <strong>🎮 Criar um jogo</strong>
+                    <small>Desenvolva jogos 2D ou 3D.</small>
+                </button>
+
+                <button class="suggestion"
+                    onclick="useSuggestion('Crie um site moderno e responsivo.')">
+                    <strong>🌐 Criar um site</strong>
+                    <small>Interfaces e páginas web.</small>
+                </button>
+
+                <button class="suggestion"
+                    onclick="useSuggestion('Crie um aplicativo com interface moderna.')">
+                    <strong>📱 Criar um aplicativo</strong>
+                    <small>Aplicações e ferramentas.</small>
+                </button>
+
+                <button class="suggestion"
+                    onclick="useSuggestion('Crie um script e explique como funciona.')">
+                    <strong>⌨️ Criar um script</strong>
+                    <small>Automação e programação.</small>
+                </button>
+            </div>
+
+            <div class="chat" id="chat"></div>
+
+            <div class="input-area">
+                <div class="input-box">
+                    <textarea id="prompt"
+                        placeholder="Descreva o que você deseja criar..."
+                        onkeydown="handleKey(event)"></textarea>
+
+                    <div class="input-bottom">
+                        <div class="input-hint">
+                            ENTER para enviar • SHIFT + ENTER para nova linha
+                        </div>
+
+                        <button class="send-button" id="sendButton"
+                            onclick="sendPrompt()">
+                            GERAR ↗
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer">
+                code.ai pode cometer erros. Revise e teste o código gerado.
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+let currentServerID = null;
+let isGenerating = false;
+
+async function initializeServer() {
+    const status = document.getElementById("serverStatus");
+    const idDisplay = document.getElementById("serverID");
+
+    try {
+        status.textContent = "Criando servidor...";
+
+        const response = await fetch("/api/session", {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Falha ao criar servidor.");
+        }
+
+        currentServerID = data.server.id;
+        idDisplay.textContent = currentServerID;
+        status.textContent = "Online";
+
+    } catch (error) {
+        status.textContent = "Erro de conexão";
+        idDisplay.textContent = "Não disponível";
+        addMessage("ai", "Não foi possível criar o servidor: " + error.message);
+    }
+}
+
+function addMessage(type, content) {
+    const chat = document.getElementById("chat");
+    const message = document.createElement("div");
+
+    message.className = "message " + type;
+
+    const label = document.createElement("span");
+    label.className = "message-label";
+    label.textContent = type === "user" ? "VOCÊ" : "CODE.AI";
+
+    const text = document.createElement("div");
+    text.className = "message-content";
+
+    if (type === "ai") {
+        text.innerHTML = DOMPurify.sanitize(
+            marked.parse(content)
+        );
+    } else {
+        text.textContent = content;
+    }
+
+    message.appendChild(label);
+    message.appendChild(text);
+    chat.appendChild(message);
+
+    message.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+    });
+
+    return text;
+}
+
+function useSuggestion(value) {
+    const input = document.getElementById("prompt");
+    input.value = value;
+    input.focus();
+}
+
+function handleKey(event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendPrompt();
+    }
+}
+
+async function sendPrompt() {
+    if (isGenerating) return;
+
+    const input = document.getElementById("prompt");
+    const button = document.getElementById("sendButton");
+    const prompt = input.value.trim();
+
+    if (!prompt) return;
+
+    if (!currentServerID) {
+        addMessage("ai", "O servidor ainda não está pronto. Recarregue a página.");
+        return;
+    }
+
+    isGenerating = true;
+    button.disabled = true;
+    button.textContent = "GERANDO...";
+
+    document.getElementById("welcome").style.display = "none";
+    document.getElementById("suggestions").style.display = "none";
+
+    addMessage("user", prompt);
+    input.value = "";
+
+    const answerElement = addMessage("ai", "A code.ai está pensando...");
+
+    try {
+        const response = await fetch("/api/generate", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                serverID: currentServerID,
+                prompt
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Erro na geração.");
+        }
+
+  answerElement.innerHTML = DOMPurify.sanitize(
+    marked.parse(data.answer)
+);
+
+    } catch (error) {
+        answerElement.textContent = "Erro: " + error.message;
+    } finally {
+        isGenerating = false;
+        button.disabled = false;
+        button.textContent = "GERAR ↗";
+        input.focus();
+    }
+}
+
+initializeServer();
+</script>
+</body>
+</html>
