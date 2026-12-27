@@ -242,6 +242,19 @@ const server = http.createServer(async (req, res) => {
             });
 
             return res.end(sitemap);
+        }        if (
+            req.method === "GET" &&
+            url.pathname === "/robots.txt"
+        ) {
+            const robots = fs.readFileSync(
+                path.join(__dirname, "public", "robots.txt")
+            );
+
+            res.writeHead(200, {
+                "Content-Type": "text/plain; charset=utf-8"
+            });
+
+            return res.end(robots);
         }
 
         // CADASTRO
