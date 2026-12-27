@@ -1,17 +1,17 @@
-
 {
   "name": "code-ai",
-  "version": "1.0.0",
-  "description": "code.ai - AI Development Environment",
+  "version": "2.0.0",
+  "private": true,
+  "description": "CODE.AI - Assistente de programação",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.13.0"
   },
   "dependencies": {
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.4.7"
   }
 }
