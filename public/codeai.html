@@ -4,14 +4,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>devflow.ai - Assistente de Programação com Inteligência Artificial </title>
+
+<title>devflow.ai - Assistente de Programação com Inteligência Artificial</title>
+
 <meta name="description" content="devflow.ai é um assistente de programação com inteligência artificial que ajuda a criar, analisar, corrigir e explicar códigos em diversas linguagens de programação.">
+
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
 <meta name="google-site-verification" content="TF3cBhvnCILaUyqYELC9IJJ0FjCRk31IG0Y7MlH9ZZY">
+<meta name="msvalidate.01" content="952B6F91CDFC802E0F930834850FC7C6">
 
 <style>
 :root {
@@ -23,7 +28,9 @@
     --line: #30313b;
 }
 
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
@@ -78,7 +85,9 @@ input, select, textarea {
     border-radius: 16px;
 }
 
-.authbox h1 { color: var(--accent); }
+.authbox h1 {
+    color: var(--accent);
+}
 
 .authbox form {
     display: grid;
@@ -120,7 +129,7 @@ input, select, textarea {
     border: 1px solid var(--line);
 }
 
-#history {
+#history, #projectList {
     display: grid;
     gap: 6px;
 }
@@ -189,7 +198,8 @@ main {
 
 .message pre code {
     color: #e5e5e5;
-}/* Áreas das respostas do DEVFLOW */
+}
+
 .response-layout {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -227,12 +237,6 @@ main {
     max-width: 100%;
 }
 
-@media(max-width:700px) {
-    .response-layout {
-        grid-template-columns: 1fr;
-    }
-}
-
 .composer {
     padding: 16px 20px 22px;
     border-top: 1px solid var(--line);
@@ -262,18 +266,32 @@ main {
     font-size: 13px;
 }
 
-.hidden { display: none !important; }
+.hidden {
+    display: none !important;
+}
 
 @media(max-width:700px) {
-    #app { grid-template-columns: 1fr; }
-    .sidebar { max-height: 35vh; }
-    .composer { padding: 10px; }
-    .top { padding: 12px; }
+    #app {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        max-height: 35vh;
+    }
+
+    .composer {
+        padding: 10px;
+    }
+
+    .top {
+        padding: 12px;
+    }
+
+    .response-layout {
+        grid-template-columns: 1fr;
+    }
 }
 </style>
-
-<meta name="msvalidate.01" content="952B6F91CDFC802E0F930834850FC7C6" />
-
 </head>
 
 <body>
@@ -314,9 +332,7 @@ main {
             </a>
         </p>
 
-        <p class="muted">
-            devflow.ai V2.1.5
-        </p>
+        <p class="muted">devflow.ai V2.1.5</p>
 
     </div>
 </section>
@@ -330,16 +346,15 @@ main {
         <button id="newChat">＋ Nova conversa</button>
 
         <div class="muted">HISTÓRICO</div>
-
         <div id="history"></div>
 
         <div class="muted">PROJETOS</div>
 
-<button class="sidebtn" id="createProject">
-    ＋ Criar projeto
-</button>
+        <button class="sidebtn" id="createProject">
+            ＋ Criar projeto
+        </button>
 
-<div id="projectList"></div>
+        <div id="projectList"></div>
 
         <button class="sidebtn" id="settingsToggle">
             ⚙ Configurações
@@ -421,12 +436,15 @@ main {
 </div>
 
 <script>
+"use strict";
 
 const $ = id => document.getElementById(id);
 
 let token = localStorage.getItem("codeai_token");
 let currentConversation = null;
 let isRegister = false;
+
+/* AUTENTICAÇÃO */
 
 function authHeaders() {
     return {
@@ -519,7 +537,7 @@ $("authForm").onsubmit = async event => {
         const data = await response.json();
 
         if (!response.ok) {
-            throw Error(data.error);
+            throw Error(data.error || "Erro na autenticação.");
         }
 
         token = data.token;
@@ -535,8 +553,10 @@ $("authForm").onsubmit = async event => {
     }
 };
 
+/* DOWNLOAD DE CÓDIGO */
 
 function getCodeExtension(language) {
+
     const extensions = {
         python: "py",
         javascript: "js",
@@ -565,6 +585,7 @@ function getCodeExtension(language) {
 }
 
 function downloadCode(code, language, index) {
+
     const extension = getCodeExtension(language);
 
     const blob = new Blob(
@@ -586,6 +607,7 @@ function downloadCode(code, language, index) {
 }
 
 async function downloadProjectZip(files) {
+
     if (typeof JSZip === "undefined") {
         alert("Não foi possível carregar a biblioteca ZIP.");
         return;
@@ -614,85 +636,96 @@ async function downloadProjectZip(files) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/* MENSAGENS */
+
 
 function addMessage(role, content) {
     const element = document.createElement("div");
     element.className = "message " + role;
 
+    const template = document.createElement("div");
+
+    template.innerHTML = DOMPurify.sanitize(
+        marked.parse(String(content ?? ""))
+    );
+
     if (role !== "assistant") {
-        element.innerHTML = DOMPurify.sanitize(
-            marked.parse(content)
-        );
+        element.innerHTML = template.innerHTML;
     } else {
-        const template = document.createElement("div");
+        const nodes = [...template.childNodes];
 
-        template.innerHTML = DOMPurify.sanitize(
-            marked.parse(content)
-        );
-
-        const layout = document.createElement("div");
-        layout.className = "response-layout";
-
-        const codeSection = document.createElement("section");
-        codeSection.className = "response-section";
-
-        const explanationSection = document.createElement("section");
-        explanationSection.className = "response-section";
-
-        const codeTitle = document.createElement("h3");
-        codeTitle.textContent = "Código & Download";
-
-        const explanationTitle = document.createElement("h3");
-        explanationTitle.textContent = "Explicação & Mapa";
-
-        codeSection.appendChild(codeTitle);
-        explanationSection.appendChild(explanationTitle);
-
-        let index = 0;
-        let hasCode = false;
-        const files = [];
-
-        [...template.childNodes].forEach(node => {
-            const codeElement =
-                node.nodeType === 1 && node.tagName === "PRE"
-                    ? node.querySelector("code")
-                    : null;
-
-            const languageClass = codeElement?.className.match(
-                /language-([\w+-]+)/
-            );
-
-            if (codeElement && languageClass) {
-                const fileIndex = ++index;
-                hasCode = true;
-
-                const code = codeElement.textContent;
-                const language = languageClass[1].toLowerCase();
-                const extension = getCodeExtension(language);
-                const fileName = `devflow-code-${fileIndex}.${extension}`;
-
-                files.push({
-                    name: fileName,
-                    code: code
-                });
-
-                const button = document.createElement("button");
-                button.className = "code-download";
-                button.type = "button";
-                button.textContent = "⬇ Download aqui";
-
-                button.onclick = () => {
-                    downloadCode(code, language, fileIndex);
-                };
-
-                codeSection.appendChild(button);
-                codeSection.appendChild(node);
-            } else {
-                explanationSection.appendChild(node);
+        const hasCode = nodes.some(node => {
+            if (node.nodeType !== 1 || node.tagName !== "PRE") {
+                return false;
             }
+
+            const code = node.querySelector("code");
+
+            return code && /language-[\w+-]+/.test(code.className);
         });
 
-        if (hasCode) {
+        if (!hasCode) {
+            element.innerHTML = template.innerHTML;
+        } else {
+            const layout = document.createElement("div");
+            layout.className = "response-layout";
+
+            const codeSection = document.createElement("section");
+            codeSection.className = "response-section";
+
+            const explanationSection = document.createElement("section");
+            explanationSection.className = "response-section";
+
+            const codeTitle = document.createElement("h3");
+            codeTitle.textContent = "Código & Download";
+
+            const explanationTitle = document.createElement("h3");
+            explanationTitle.textContent = "Explicação & Mapa";
+
+            codeSection.appendChild(codeTitle);
+            explanationSection.appendChild(explanationTitle);
+
+            const files = [];
+            let index = 0;
+
+            nodes.forEach(node => {
+                const codeElement =
+                    node.nodeType === 1 && node.tagName === "PRE"
+                        ? node.querySelector("code")
+                        : null;
+
+                const languageClass = codeElement?.className.match(
+                    /language-([\w+-]+)/
+                );
+
+                if (codeElement && languageClass) {
+                    const fileIndex = ++index;
+                    const code = codeElement.textContent;
+                    const language = languageClass[1].toLowerCase();
+                    const extension = getCodeExtension(language);
+                    const fileName = `devflow-code-${fileIndex}.${extension}`;
+
+                    files.push({
+                        name: fileName,
+                        code: code
+                    });
+
+                    const button = document.createElement("button");
+                    button.className = "code-download";
+                    button.type = "button";
+                    button.textContent = "⬇ Download aqui";
+
+                    button.onclick = () => {
+                        downloadCode(code, language, fileIndex);
+                    };
+
+                    codeSection.appendChild(button);
+                    codeSection.appendChild(node);
+                } else {
+                    explanationSection.appendChild(node);
+                }
+            });
+
             const zipButton = document.createElement("button");
             zipButton.className = "code-download";
             zipButton.type = "button";
@@ -710,18 +743,27 @@ function addMessage(role, content) {
             layout.appendChild(codeSection);
             layout.appendChild(explanationSection);
             element.appendChild(layout);
-        } else {
-            element.innerHTML = template.innerHTML;
         }
     }
 
-    $("messages").appendChild(element);
-
-    $("messages").scrollTop =
-        $("messages").scrollHeight;
+    const messages = $("messages");
+    messages.appendChild(element);
+    messages.scrollTop = messages.scrollHeight;
 }
 
 
+/* LIMPAR MENSAGENS */
+
+function clearMessages() {
+
+    const messages = $("messages");
+
+    if (messages) {
+        messages.innerHTML = "";
+    }
+}
+
+/* HISTÓRICO */
 
 async function loadHistory() {
 
@@ -736,8 +778,9 @@ async function loadHistory() {
         button.className = "historyitem";
         button.textContent = conversation.title;
 
-        button.onclick = () =>
+        button.onclick = () => {
             openConversation(conversation.id);
+        };
 
         $("history").appendChild(button);
 
@@ -746,18 +789,31 @@ async function loadHistory() {
 
 async function openConversation(id) {
 
-    const data = await api(
-        "/api/conversations/" + id
-    );
+    try {
 
-    currentConversation = id;
+        const data = await api(
+            "/api/conversations/" + id
+        );
 
-    clearMessages();
+        currentConversation = id;
 
-    data.messages.forEach(message => {
-        addMessage(message.role, message.content);
-    });
+        clearMessages();
+
+        data.messages.forEach(message => {
+            addMessage(message.role, message.content);
+        });
+
+    } catch (error) {
+
+        addMessage(
+            "assistant",
+            "**Erro ao abrir conversa:** " + error.message
+        );
+
+    }
 }
+
+/* INICIALIZAÇÃO */
 
 async function initialize() {
 
@@ -786,7 +842,7 @@ async function initialize() {
 
         await loadHistory();
 
-    } catch {
+    } catch (error) {
 
         localStorage.removeItem("codeai_token");
 
@@ -796,6 +852,8 @@ async function initialize() {
 
     }
 }
+
+/* TEMA */
 
 function applyTheme(theme, accent) {
 
@@ -814,6 +872,8 @@ function applyTheme(theme, accent) {
     document.body.classList.toggle("light", !dark);
 }
 
+/* NOVA CONVERSA */
+
 $("newChat").onclick = () => {
 
     currentConversation = null;
@@ -824,8 +884,9 @@ $("newChat").onclick = () => {
         "assistant",
         "Nova conversa iniciada. O que vamos criar?"
     );
-
 };
+
+/* ENVIO DE MENSAGENS */
 
 $("chatForm").onsubmit = async event => {
 
@@ -871,8 +932,12 @@ $("chatForm").onsubmit = async event => {
     }
 };
 
+/* CONFIGURAÇÕES */
+
 $("settingsToggle").onclick = () => {
+
     $("settings").classList.toggle("hidden");
+
 };
 
 $("saveSettings").onclick = async () => {
@@ -904,12 +969,16 @@ $("saveSettings").onclick = async () => {
     }
 };
 
+/* SAIR DA CONTA */
+
 $("logout").onclick = async () => {
 
     try {
+
         await api("/api/logout", {
             method: "POST"
         });
+
     } catch {}
 
     localStorage.removeItem("codeai_token");
@@ -920,6 +989,8 @@ $("logout").onclick = async () => {
     showAuth();
 };
 
+/* COMEÇAR */
+
 if (token) {
     initialize();
 } else {
@@ -927,6 +998,6 @@ if (token) {
 }
 
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
 </body>
 </html>
