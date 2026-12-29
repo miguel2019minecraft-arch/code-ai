@@ -18,6 +18,9 @@
 <meta name="google-site-verification" content="TF3cBhvnCILaUyqYELC9IJJ0FjCRk31IG0Y7MlH9ZZY">
 <meta name="msvalidate.01" content="952B6F91CDFC802E0F930834850FC7C6">
 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+
 <style>
 :root {
     --accent: #7657ff;
@@ -32,12 +35,18 @@
     box-sizing: border-box;
 }
 
+html,
 body {
+    width: 100%;
+    height: 100%;
     margin: 0;
+    overflow: hidden;
+}
+
+body {
     background: var(--bg);
     color: var(--text);
     font: 15px Arial, sans-serif;
-    height: 100vh;
 }
 
 body.light {
@@ -48,7 +57,10 @@ body.light {
     --line: #dedfe6;
 }
 
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
     font: inherit;
 }
 
@@ -61,7 +73,9 @@ button {
     color: white;
 }
 
-input, select, textarea {
+input,
+select,
+textarea {
     background: var(--bg);
     color: var(--text);
     border: 1px solid var(--line);
@@ -102,23 +116,27 @@ input, select, textarea {
 #app {
     display: none;
     height: 100vh;
-    grid-template-columns: 260px 1fr;
+    min-height: 0;
+    width: 100%;
+    grid-template-columns: 245px minmax(300px, 1fr) 365px;
+    overflow: hidden;
+    background: #17181d;
 }
 
 .sidebar {
-    background: var(--panel);
-    border-right: 1px solid var(--line);
-    padding: 16px;
+    background: #191a20;
+    border-right: 1px solid #30313b;
+    padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    overflow: auto;
+    gap: 10px;
+    overflow-y: auto;
 }
 
 .brand {
-    font-size: 22px;
+    font-size: 19px;
     font-weight: bold;
-    color: var(--accent);
+    color: #9a8aff;
     padding: 8px;
 }
 
@@ -129,60 +147,202 @@ input, select, textarea {
     border: 1px solid var(--line);
 }
 
-#history, #projectList {
+#history,
+#projectList {
     display: grid;
     gap: 6px;
+    max-height: 180px;
+    overflow-y: auto;
 }
 
 .historyitem {
+    width: 100%;
     background: transparent;
     color: var(--muted);
     text-align: left;
+    border-radius: 5px;
+    padding: 8px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+.historyitem:hover {
+    background: #30313b;
+    color: white;
+}
+
 main {
-    display: flex;
-    flex-direction: column;
     min-width: 0;
 }
 
-.top {
-    padding: 16px 22px;
-    border-bottom: 1px solid var(--line);
+.editor-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: #202127;
+    overflow: hidden;
+}
+
+.editor-topbar {
+    height: 48px;
+    flex-shrink: 0;
+    padding: 0 14px;
+    border-bottom: 1px solid #30313b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.editor-tabs {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+}
+
+.editor-tab {
+    background: transparent;
+    color: #aeb0bc;
+    border-radius: 6px;
+    padding: 9px 12px;
+    white-space: nowrap;
+}
+
+.editor-tab.active {
+    color: white;
+    background: #343640;
+    border-bottom: 2px solid var(--accent);
+}
+
+.editor-workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.editor-filebar {
+    padding: 10px 14px;
+    background: #25262d;
+    border-bottom: 1px solid #30313b;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
+}
+
+.editor-filebar input {
+    max-width: 220px;
+    padding: 7px;
+    background: #202127;
+}
+
+#editorText {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    resize: none;
+    border: 0;
+    border-radius: 0;
+    padding: 18px;
+    background: #202127;
+    color: #d7dce8;
+    font: 14px/1.7 Consolas, monospace;
+    outline: none;
+    tab-size: 4;
+}
+
+.mode-panel {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 24px;
+    background: #202127;
+}
+
+.mode-panel h2 {
+    margin-top: 0;
+}
+
+.mode-card {
+    background: #292b33;
+    border: 1px solid #3b3d48;
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 12px;
+}
+
+.editor-status {
+    min-height: 27px;
+    flex-shrink: 0;
+    padding: 5px 12px;
+    background: #191a20;
+    border-top: 1px solid #30313b;
+    color: #a4a5b0;
+    font-size: 11px;
+}
+
+.ai-panel {
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #191a20;
+    border-left: 1px solid #30313b;
+}
+
+.ai-header {
+    height: 48px;
+    flex-shrink: 0;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #30313b;
+}
+
+.ai-header strong {
+    color: #c4b8ff;
 }
 
 #messages {
-    flex: 1;
-    overflow: auto;
-    padding: 24px max(20px, calc((100% - 850px)/2));
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 14px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 13px;
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
 }
 
 .message {
-    padding: 15px 17px;
+    max-width: 100%;
+    padding: 12px;
     border: 1px solid var(--line);
-    border-radius: 12px;
-    max-width: 850px;
+    border-radius: 9px;
+    font-size: 13px;
     line-height: 1.55;
     overflow-wrap: anywhere;
 }
 
-.user {
-    align-self: flex-end;
-    background: var(--panel);
-}
-
-.assistant {
+.message.assistant {
     align-self: flex-start;
     width: 100%;
+    background: #24262e;
+    border: 1px solid #343640;
+}
+
+.message.user {
+    align-self: flex-end;
+    background: #35304e;
 }
 
 .message pre {
@@ -202,7 +362,7 @@ main {
 
 .response-layout {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 14px;
     width: 100%;
 }
@@ -220,6 +380,11 @@ main {
     font-size: 15px;
 }
 
+.response-section pre {
+    margin: 0;
+    max-width: 100%;
+}
+
 .code-download {
     display: inline-flex;
     align-items: center;
@@ -232,25 +397,20 @@ main {
     background: #116b42;
 }
 
-.response-section pre {
-    margin: 0;
-    max-width: 100%;
-}
-
 .composer {
-    padding: 16px 20px 22px;
-    border-top: 1px solid var(--line);
+    flex-shrink: 0;
+    padding: 12px;
+    border-top: 1px solid #30313b;
     display: flex;
-    gap: 10px;
-    max-width: 900px;
+    gap: 7px;
     width: 100%;
-    align-self: center;
 }
 
 .composer textarea {
-    resize: vertical;
-    min-height: 52px;
+    min-height: 65px;
     max-height: 180px;
+    font-size: 13px;
+    resize: vertical;
 }
 
 .panel {
@@ -270,25 +430,77 @@ main {
     display: none !important;
 }
 
-@media(max-width:700px) {
+/* CODEMIRROR */
+
+.CodeMirror {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    background: #202127;
+    color: #f8f8f2;
+    font-family: Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.CodeMirror-gutters {
+    background: #191a20;
+    border-right: 1px solid #30313b;
+}
+
+.CodeMirror-linenumber {
+    color: #777b8c;
+    padding: 0 8px 0 5px;
+    text-align: right;
+}
+
+.CodeMirror-lines {
+    padding-left: 8px;
+}
+
+.CodeMirror-cursor {
+    border-left: 2px solid #ffffff;
+}
+
+@media(max-width: 950px) {
     #app {
+        grid-template-columns: 190px minmax(250px, 1fr);
+    }
+
+    .ai-panel {
+        grid-column: 1 / -1;
+        height: 350px;
+        border-top: 1px solid #30313b;
+    }
+
+    .editor-main {
+        min-height: 450px;
+    }
+}
+
+@media(max-width: 600px) {
+    #app {
+        height: 100vh;
         grid-template-columns: 1fr;
+        overflow-y: auto;
     }
 
     .sidebar {
-        max-height: 35vh;
+        max-height: 250px;
     }
 
-    .composer {
-        padding: 10px;
+    .editor-main {
+        height: 500px;
     }
 
-    .top {
-        padding: 12px;
+    .ai-panel {
+        grid-column: auto;
+        height: 450px;
     }
 
-    .response-layout {
-        grid-template-columns: 1fr;
+    .editor-topbar {
+        overflow: hidden;
     }
 }
 </style>
@@ -339,11 +551,14 @@ main {
 
 <div id="app">
 
+    <!-- EXPLORADOR -->
     <aside class="sidebar">
 
         <div class="brand">⌘ devflow.ai</div>
 
         <button id="newChat">＋ Nova conversa</button>
+
+        <div class="muted">EXPLORADOR</div>
 
         <div class="muted">HISTÓRICO</div>
         <div id="history"></div>
@@ -355,66 +570,187 @@ main {
         </button>
 
         <div id="projectList"></div>
+        <div id="projectFiles"></div>
 
-        <button class="sidebtn" id="settingsToggle">
-            ⚙ Configurações
-        </button>
+        <div style="margin-top:auto;display:grid;gap:8px">
 
-        <div id="settings" class="panel hidden">
-
-            <label>Tema da interface</label>
-
-            <select id="theme">
-                <option value="system">Padrão do sistema</option>
-                <option value="dark">Escuro</option>
-                <option value="light">Claro</option>
-            </select>
-
-            <label>Cor principal</label>
-            <input type="color" id="accent" value="#7657ff">
-
-            <label>Idioma da interface</label>
-
-            <select id="interfaceLanguage">
-                <option value="pt-BR">Português</option>
-                <option value="en">English</option>
-                <option value="es">Español</option>
-            </select>
-
-            <label>Idioma das respostas da IA</label>
-
-            <select id="responseLanguage">
-                <option>Português</option>
-                <option>English</option>
-                <option>Español</option>
-            </select>
-
-            <button id="saveSettings">
-                Salvar configurações
+            <button class="sidebtn" id="settingsToggle">
+                ⚙ Configurações
             </button>
 
-            <p id="settingsStatus" class="muted"></p>
+            <div id="settings" class="panel hidden">
+
+                <label>Tema da interface</label>
+                <select id="theme">
+                    <option value="system">Padrão do sistema</option>
+                    <option value="dark">Escuro</option>
+                    <option value="light">Claro</option>
+                </select>
+
+                <label>Cor principal</label>
+                <input type="color" id="accent" value="#7657ff">
+
+                <label>Idioma da interface</label>
+                <select id="interfaceLanguage">
+                    <option value="pt-BR">Português</option>
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                </select>
+
+                <label>Idioma das respostas da IA</label>
+                <select id="responseLanguage">
+                    <option>Português</option>
+                    <option>English</option>
+                    <option>Español</option>
+                </select>
+
+                <button id="saveSettings">Salvar configurações</button>
+                <p id="settingsStatus" class="muted"></p>
+
+            </div>
+
+            <button class="sidebtn" id="logout">
+                Sair da conta
+            </button>
 
         </div>
-
-        <button class="sidebtn" id="logout">
-            Sair da conta
-        </button>
-
     </aside>
 
-    <main>
+    <!-- EDITOR CENTRAL -->
+    <main class="editor-main">
 
-        <header class="top">
-            <strong id="welcome">Assistente de programação</strong>
-            <span class="muted">V2.1.5</span>
+        <header class="editor-topbar">
+
+            <div class="editor-tabs">
+
+                <button class="editor-tab active" data-mode="code">
+                    &lt;/&gt; Code
+                </button>
+
+                <button class="editor-tab" data-mode="design">
+                    ◈ Design
+                </button>
+
+                <button class="editor-tab" data-mode="3d">
+                    ◇ Modelagem 3D
+                </button>
+
+                <button class="editor-tab" data-mode="animation">
+                    ▷ Animação
+                </button>
+
+            </div>
+
+            <span class="muted" id="welcome">Projeto</span>
+
+        </header>
+
+        <section class="editor-workspace">
+
+            <div id="codeMode" style="display:flex;flex:1;min-height:0;flex-direction:column">
+
+                <div class="editor-filebar">
+
+                    <input
+                        id="editorFileName"
+                        value="index.html"
+                        aria-label="Nome do arquivo"
+                    >
+
+                    <button id="saveFile">
+                        Salvar
+                    </button>
+
+                </div>
+
+                <textarea
+                    id="editorText"
+                    spellcheck="false"
+                    placeholder="Comece a escrever seu código aqui..."
+                ></textarea>
+
+            </div>
+
+            <section id="designMode" class="mode-panel hidden">
+
+                <h2>◈ Design Studio</h2>
+
+                <p class="muted">
+                    Área de criação visual de interfaces.
+                </p>
+
+                <div class="mode-card">
+                    <strong>Elementos de design</strong>
+                    <p>Botões, textos, imagens, cartões e componentes.</p>
+                </div>
+
+                <div class="mode-card">
+                    <strong>Propriedades</strong>
+                    <p>Cores, dimensões, alinhamento e espaçamento.</p>
+                </div>
+
+            </section>
+
+            <section id="3dMode" class="mode-panel hidden">
+
+                <h2>◇ Modelagem 3D</h2>
+
+                <p class="muted">
+                    Espaço reservado para ferramentas tridimensionais.
+                </p>
+
+                <div class="mode-card">
+                    <strong>Ferramentas 3D</strong>
+                    <p>Objetos, formas, materiais, câmera e iluminação.</p>
+                </div>
+
+                <div class="mode-card">
+                    <strong>Área de visualização 3D</strong>
+                    <p>O visualizador 3D será integrado na próxima etapa.</p>
+                </div>
+
+            </section>
+
+            <section id="animationMode" class="mode-panel hidden">
+
+                <h2>▷ Animation Studio</h2>
+
+                <p class="muted">
+                    Espaço reservado para criação de animações.
+                </p>
+
+                <div class="mode-card">
+                    <strong>Timeline</strong>
+                    <p>Quadros-chave, duração, camadas e reprodução.</p>
+                </div>
+
+                <div class="mode-card">
+                    <strong>Animações</strong>
+                    <p>Movimento, rotação, escala e transições.</p>
+                </div>
+
+            </section>
+
+        </section>
+
+        <footer class="editor-status">
+            DEVFLOW.AI · DevCode Editor · <span id="editorStatus">Pronto</span>
+        </footer>
+
+    </main>
+
+    <!-- IA NA DIREITA -->
+    <aside class="ai-panel">
+
+        <header class="ai-header">
+            <strong>✧ DEVFLOW.AI</strong>
+            <span class="muted">Assistente IA</span>
         </header>
 
         <section id="messages">
 
             <div class="message assistant">
-                Olá! Sou a devflow.
-                Como posso ajudar no seu projeto?
+                Olá! Sou a devflow. Como posso ajudar no seu projeto?
             </div>
 
         </section>
@@ -423,7 +759,7 @@ main {
 
             <textarea
                 id="prompt"
-                placeholder="Descreva o que você quer programar..."
+                placeholder="Pergunte à DEVFLOW.AI..."
                 required
             ></textarea>
 
@@ -431,9 +767,15 @@ main {
 
         </form>
 
-    </main>
+    </aside>
 
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 
 <script>
 "use strict";
@@ -441,8 +783,34 @@ main {
 const $ = id => document.getElementById(id);
 
 let token = localStorage.getItem("codeai_token");
+
 let currentConversation = null;
+let currentProjectId = null;
+let currentMode = "code";
+let codeEditor = null;
 let isRegister = false;
+
+/* CODEMIRROR */
+
+function initializeCodeEditor() {
+
+    if (codeEditor) return;
+
+    codeEditor = CodeMirror.fromTextArea(
+        $("editorText"),
+        {
+            mode: "htmlmixed",
+            theme: "dracula",
+            lineNumbers: true,
+            indentUnit: 4,
+            tabSize: 4,
+            lineWrapping: false,
+            autofocus: false
+        }
+    );
+
+    codeEditor.setSize("100%", "100%");
+}
 
 /* AUTENTICAÇÃO */
 
@@ -480,6 +848,10 @@ function showAuth() {
 function showApp() {
     $("auth").style.display = "none";
     $("app").style.display = "grid";
+
+    if (codeEditor) {
+        setTimeout(() => codeEditor.refresh(), 50);
+    }
 }
 
 function authMode(register) {
@@ -638,8 +1010,8 @@ async function downloadProjectZip(files) {
 
 /* MENSAGENS */
 
-
 function addMessage(role, content) {
+
     const element = document.createElement("div");
     element.className = "message " + role;
 
@@ -650,11 +1022,15 @@ function addMessage(role, content) {
     );
 
     if (role !== "assistant") {
+
         element.innerHTML = template.innerHTML;
+
     } else {
+
         const nodes = [...template.childNodes];
 
         const hasCode = nodes.some(node => {
+
             if (node.nodeType !== 1 || node.tagName !== "PRE") {
                 return false;
             }
@@ -665,8 +1041,11 @@ function addMessage(role, content) {
         });
 
         if (!hasCode) {
+
             element.innerHTML = template.innerHTML;
+
         } else {
+
             const layout = document.createElement("div");
             layout.className = "response-layout";
 
@@ -689,6 +1068,7 @@ function addMessage(role, content) {
             let index = 0;
 
             nodes.forEach(node => {
+
                 const codeElement =
                     node.nodeType === 1 && node.tagName === "PRE"
                         ? node.querySelector("code")
@@ -699,6 +1079,7 @@ function addMessage(role, content) {
                 );
 
                 if (codeElement && languageClass) {
+
                     const fileIndex = ++index;
                     const code = codeElement.textContent;
                     const language = languageClass[1].toLowerCase();
@@ -721,8 +1102,11 @@ function addMessage(role, content) {
 
                     codeSection.appendChild(button);
                     codeSection.appendChild(node);
+
                 } else {
+
                     explanationSection.appendChild(node);
+
                 }
             });
 
@@ -748,9 +1132,11 @@ function addMessage(role, content) {
 
     const messages = $("messages");
     messages.appendChild(element);
-    messages.scrollTop = messages.scrollHeight;
-}
 
+    requestAnimationFrame(() => {
+        messages.scrollTop = messages.scrollHeight;
+    });
+}
 
 /* LIMPAR MENSAGENS */
 
@@ -763,17 +1149,17 @@ function clearMessages() {
     }
 }
 
-/* HISTÓRICO */
-
 /* SISTEMA DE PROJETOS */
 
 async function loadProjects() {
+
     const data = await api("/api/projects");
 
     const projectList = $("projectList");
     projectList.innerHTML = "";
 
     data.projects.forEach(project => {
+
         const button = document.createElement("button");
 
         button.className = "historyitem";
@@ -788,11 +1174,13 @@ async function loadProjects() {
 }
 
 async function createProject() {
+
     const name = prompt("Qual será o nome do projeto?");
 
     if (!name || !name.trim()) return;
 
     try {
+
         const data = await api("/api/projects", {
             method: "POST",
             body: JSON.stringify({
@@ -801,6 +1189,7 @@ async function createProject() {
         });
 
         await loadProjects();
+        await openProject(data.id);
 
         addMessage(
             "assistant",
@@ -808,28 +1197,103 @@ async function createProject() {
         );
 
     } catch (error) {
+
         alert("Erro ao criar projeto: " + error.message);
+
     }
 }
 
 async function openProject(id) {
+
     try {
+
         const data = await api("/api/projects/" + id);
 
+        currentProjectId = id;
         currentConversation = null;
+
+        const filesContainer = $("projectFiles");
+
+        filesContainer.innerHTML = "";
+
+        data.files.forEach(file => {
+
+            const button = document.createElement("button");
+
+            button.className = "historyitem";
+            button.textContent = "📄 " + file.file_name;
+
+            button.onclick = () => {
+
+                $("editorFileName").value = file.file_name;
+
+                if (codeEditor) {
+                    codeEditor.setValue(file.content);
+                } else {
+                    $("editorText").value = file.content;
+                }
+
+                $("editorStatus").textContent = "Arquivo aberto";
+
+                setMode("code");
+            };
+
+            filesContainer.appendChild(button);
+        });
+
         clearMessages();
 
         addMessage(
             "assistant",
-            `# ${data.project.name}\n\n${data.project.description || "Projeto aberto com sucesso."}\n\nArquivos salvos: ${data.files.length}`
+            `Projeto **${data.project.name}** aberto!`
         );
 
+        if (data.files.length > 0) {
+
+            $("editorFileName").value = data.files[0].file_name;
+
+            if (codeEditor) {
+                codeEditor.setValue(data.files[0].content);
+            } else {
+                $("editorText").value = data.files[0].content;
+            }
+
+        } else {
+
+            $("editorFileName").value = "index.html";
+
+            const starterContent =
+                "<!DOCTYPE html>\n" +
+                "<html lang=\"pt-BR\">\n" +
+                "<head>\n" +
+                "    <meta charset=\"UTF-8\">\n" +
+                "    <title>Meu projeto</title>\n" +
+                "</head>\n" +
+                "<body>\n\n" +
+                "</body>\n" +
+                "</html>";
+
+            if (codeEditor) {
+                codeEditor.setValue(starterContent);
+            } else {
+                $("editorText").value = starterContent;
+            }
+        }
+
+        $("editorStatus").textContent = "Projeto aberto";
+
+        setMode("code");
+
     } catch (error) {
+
         alert("Erro ao abrir projeto: " + error.message);
+
     }
 }
 
 $("createProject").onclick = createProject;
+
+/* HISTÓRICO */
 
 async function loadHistory() {
 
@@ -849,7 +1313,6 @@ async function loadHistory() {
         };
 
         $("history").appendChild(button);
-
     });
 }
 
@@ -959,11 +1422,11 @@ $("chatForm").onsubmit = async event => {
 
     event.preventDefault();
 
-    const prompt = $("prompt").value.trim();
+    const promptText = $("prompt").value.trim();
 
-    if (!prompt) return;
+    if (!promptText) return;
 
-    addMessage("user", prompt);
+    addMessage("user", promptText);
 
     $("prompt").value = "";
 
@@ -974,7 +1437,7 @@ $("chatForm").onsubmit = async event => {
         const data = await api("/api/chat", {
             method: "POST",
             body: JSON.stringify({
-                prompt,
+                prompt: promptText,
                 conversationId: currentConversation
             })
         });
@@ -998,6 +1461,19 @@ $("chatForm").onsubmit = async event => {
 
     }
 };
+
+/* ENTER PARA ENVIAR */
+
+$("prompt").addEventListener("keydown", event => {
+
+    if (event.key === "Enter" && !event.shiftKey) {
+
+        event.preventDefault();
+
+        $("chatForm").requestSubmit();
+
+    }
+});
 
 /* CONFIGURAÇÕES */
 
@@ -1052,9 +1528,127 @@ $("logout").onclick = async () => {
 
     token = null;
     currentConversation = null;
+    currentProjectId = null;
 
     showAuth();
 };
+
+/* INICIALIZAR CODE EDITOR */
+
+window.addEventListener("load", () => {
+
+    initializeCodeEditor();
+
+    codeEditor.refresh();
+
+});
+
+/* SALVAR ARQUIVO */
+
+async function saveEditorFile() {
+
+    if (!currentProjectId) {
+        alert("Primeiro, crie ou abra um projeto.");
+        return;
+    }
+
+    const name = $("editorFileName").value.trim();
+
+    const content = codeEditor
+        ? codeEditor.getValue()
+        : $("editorText").value;
+
+    if (!name) {
+        alert("Informe o nome do arquivo.");
+        return;
+    }
+
+    try {
+
+        await api(
+            "/api/projects/" + currentProjectId + "/files",
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    name,
+                    content
+                })
+            }
+        );
+
+        $("editorStatus").textContent = "Arquivo salvo!";
+
+        await openProject(currentProjectId);
+
+    } catch (error) {
+
+        alert("Erro ao salvar: " + error.message);
+
+    }
+}
+
+$("saveFile").onclick = saveEditorFile;
+
+/* ALTERNAR FERRAMENTAS */
+
+function setMode(mode) {
+
+    currentMode = mode;
+
+    $("codeMode").classList.toggle(
+        "hidden",
+        mode !== "code"
+    );
+
+    $("designMode").classList.toggle(
+        "hidden",
+        mode !== "design"
+    );
+
+    $("3dMode").classList.toggle(
+        "hidden",
+        mode !== "3d"
+    );
+
+    $("animationMode").classList.toggle(
+        "hidden",
+        mode !== "animation"
+    );
+
+    document.querySelectorAll(".editor-tab").forEach(tab => {
+
+        tab.classList.toggle(
+            "active",
+            tab.dataset.mode === mode
+        );
+
+    });
+
+    const names = {
+        code: "Editor de código",
+        design: "Design Studio",
+        "3d": "Modelagem 3D",
+        animation: "Animation Studio"
+    };
+
+    $("editorStatus").textContent = names[mode];
+
+    if (mode === "code" && codeEditor) {
+
+        setTimeout(() => {
+            codeEditor.refresh();
+        }, 50);
+
+    }
+}
+
+document.querySelectorAll(".editor-tab").forEach(tab => {
+
+    tab.onclick = () => {
+        setMode(tab.dataset.mode);
+    };
+
+});
 
 /* COMEÇAR */
 
