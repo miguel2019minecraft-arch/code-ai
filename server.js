@@ -39,7 +39,22 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS projects (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
+CREATE TABLE IF NOT EXISTS project_files (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    content TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS conversations (
     id TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -509,6 +524,199 @@ if (convoMatch && req.method === "DELETE") {
         ok: true
     });
 }
+
+            // =========================
+            // SISTEMA DE PROJETOS
+            // =========================
+
+            // LISTAR PROJETOS
+            if (
+                req.method === "GET" &&
+                url.pathname === "/api/projects"
+            ) {
+                const projects = db.prepare(`
+                    SELECT id, name, description,
+                           created_at, updated_at
+                    FROM projects
+                    WHERE user_id = ?
+                    ORDER BY updated_at DESC
+                `).all(user.id);
+
+                return send(res, 200, { projects });
+            }
+
+            // CRIAR PROJETO
+            if (
+                req.method === "POST" &&
+                url.pathname === "/api/projects"
+            ) {
+                const body = await readBody(req);
+
+                const name = String(body.name || "")
+                    .trim()
+                    .slice(0, 80);
+
+                const description = String(
+                    body.description || ""
+                ).trim().slice(0, 500);
+
+                if (!name) {
+                    return send(res, 400, {
+                        error: "Informe o nome do projeto."
+                    });
+                }
+
+                const id = crypto.randomUUID();
+
+                db.prepare(`
+                    INSERT INTO projects
+                    (id, user_id, name, description)
+                    VALUES (?, ?, ?, ?)
+                `).run(
+                    id,
+                    user.id,
+                    name,
+                    description
+                );
+
+                return send(res, 201, {
+                    id,
+                    name,
+                    description
+                });
+            }
+
+            // SALVAR ARQUIVO DO PROJETO
+            const projectFileMatch = url.pathname.match(
+                /^\/api\/projects\/([a-f0-9-]+)\/files$/i
+            );
+
+            if (
+                projectFileMatch &&
+                req.method === "POST"
+            ) {
+                const projectId = projectFileMatch[1];
+
+                const project = db.prepare(`
+                    SELECT id FROM projects
+                    WHERE id = ? AND user_id = ?
+                `).get(projectId, user.id);
+
+                if (!project) {
+                    return send(res, 404, {
+                        error: "Projeto não encontrado."
+                    });
+                }
+
+                const body = await readBody(req);
+
+                const fileName = String(
+                    body.name || ""
+                ).trim();
+
+                const content = String(
+                    body.content || ""
+                );
+
+                if (
+                    !fileName ||
+                    fileName.length > 180 ||
+                    fileName.split(/[\\/]/).includes("..") ||
+                    fileName.startsWith("/") ||
+                    content.length > 120000
+                ) {
+                    return send(res, 400, {
+                        error: "Nome ou conteúdo do arquivo inválido."
+                    });
+                }
+
+                const existing = db.prepare(`
+                    SELECT id FROM project_files
+                    WHERE project_id = ? AND file_name = ?
+                `).get(projectId, fileName);
+
+                if (existing) {
+                    db.prepare(`
+                        UPDATE project_files
+                        SET content = ?,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                    `).run(content, existing.id);
+                } else {
+                    db.prepare(`
+                        INSERT INTO project_files
+                        (project_id, file_name, content)
+                        VALUES (?, ?, ?)
+                    `).run(projectId, fileName, content);
+                }
+
+                db.prepare(`
+                    UPDATE projects
+                    SET updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                `).run(projectId);
+
+                return send(res, 200, {
+                    ok: true,
+                    fileName
+                });
+            }
+
+            // ABRIR PROJETO
+            const projectMatch = url.pathname.match(
+                /^\/api\/projects\/([a-f0-9-]+)$/i
+            );
+
+            if (
+                projectMatch &&
+                req.method === "GET"
+            ) {
+                const project = db.prepare(`
+                    SELECT id, name, description,
+                           created_at, updated_at
+                    FROM projects
+                    WHERE id = ? AND user_id = ?
+                `).get(projectMatch[1], user.id);
+
+                if (!project) {
+                    return send(res, 404, {
+                        error: "Projeto não encontrado."
+                    });
+                }
+
+                const files = db.prepare(`
+                    SELECT file_name, content, updated_at
+                    FROM project_files
+                    WHERE project_id = ?
+                    ORDER BY file_name
+                `).all(project.id);
+
+                return send(res, 200, {
+                    project,
+                    files
+                });
+            }
+
+            // EXCLUIR PROJETO
+            if (
+                projectMatch &&
+                req.method === "DELETE"
+            ) {
+                const result = db.prepare(`
+                    DELETE FROM projects
+                    WHERE id = ? AND user_id = ?
+                `).run(projectMatch[1], user.id);
+
+                if (result.changes === 0) {
+                    return send(res, 404, {
+                        error: "Projeto não encontrado."
+                    });
+                }
+
+                return send(res, 200, {
+                    ok: true
+                });
+            }
 
             // CONFIGURAÇÕES
 
