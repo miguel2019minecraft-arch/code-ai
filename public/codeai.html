@@ -657,9 +657,12 @@ main {
                         aria-label="Nome do arquivo"
                     >
 
-                    <button id="saveFile">
-                        Salvar
-                    </button>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button id="saveFile">Salvar projeto</button>
+    <button id="saveToPC">Salvar no PC</button>
+    <button id="saveAs">Salvar como</button>
+    <button id="exportProject">Exportar ZIP</button>
+</div>
 
                 </div>
 
@@ -1588,7 +1591,155 @@ async function saveEditorFile() {
 }
 
 $("saveFile").onclick = saveEditorFile;
+/* SALVAR ARQUIVOS NO COMPUTADOR */
 
+function getCurrentFile() {
+    const name = $("editorFileName").value.trim();
+    const content = codeEditor
+        ? codeEditor.getValue()
+        : $("editorText").value;
+
+    if (!name) {
+        throw new Error("Informe o nome do arquivo.");
+    }
+
+    return { name, content };
+}
+
+async function saveToComputer(saveAs = false) {
+    try {
+        const file = getCurrentFile();
+
+        if ("showSaveFilePicker" in window) {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: file.name,
+                types: [{
+                    description: "Arquivo de código",
+                    accept: {
+                        "text/plain": [
+                            ".html", ".css", ".js", ".ts",
+                            ".json", ".txt", ".py", ".java",
+                            ".xml", ".php", ".md", ".sql"
+                        ]
+                    }
+                }]
+            });
+
+            const writable = await handle.createWritable();
+
+            await writable.write(file.content);
+            await writable.close();
+
+            $("editorStatus").textContent =
+                "Arquivo salvo no computador!";
+
+            return;
+        }
+
+        // Alternativa para navegadores sem suporte à API.
+        const blob = new Blob(
+            [file.content],
+            { type: "text/plain;charset=utf-8" }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = file.name;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        $("editorStatus").textContent =
+            "Download do arquivo iniciado!";
+
+    } catch (error) {
+        if (error.name !== "AbortError") {
+            alert("Erro ao salvar arquivo: " + error.message);
+        }
+    }
+}
+
+$("saveToPC").onclick = () => saveToComputer(false);
+
+$("saveAs").onclick = () => saveToComputer(true);
+
+
+/* EXPORTAR PROJETO COMPLETO */
+
+async function exportCurrentProject() {
+    try {
+        if (typeof JSZip === "undefined") {
+            throw new Error("Biblioteca ZIP não carregada.");
+        }
+
+        const zip = new JSZip();
+        let files = [];
+
+        if (currentProjectId) {
+            const data = await api(
+                "/api/projects/" + currentProjectId
+            );
+
+            files = data.files.map(file => ({
+                name: file.file_name,
+                content: file.content
+            }));
+        }
+
+        const currentFile = getCurrentFile();
+
+        // Inclui o conteúdo atual do editor no ZIP.
+        const existingIndex = files.findIndex(
+            file => file.name === currentFile.name
+        );
+
+        if (existingIndex >= 0) {
+            files[existingIndex].content = currentFile.content;
+        } else {
+            files.push({
+                name: currentFile.name,
+                content: currentFile.content
+            });
+        }
+
+        if (files.length === 0) {
+            throw new Error("Não existem arquivos para exportar.");
+        }
+
+        files.forEach(file => {
+            zip.file(file.name, file.content);
+        });
+
+        const blob = await zip.generateAsync({
+            type: "blob"
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "devflow-projeto.zip";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        $("editorStatus").textContent =
+            "Projeto exportado!";
+
+    } catch (error) {
+        alert("Erro ao exportar projeto: " + error.message);
+    }
+}
+
+$("exportProject").onclick = exportCurrentProject;
 /* ALTERNAR FERRAMENTAS */
 
 function setMode(mode) {
