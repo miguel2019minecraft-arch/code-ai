@@ -765,6 +765,72 @@ function clearMessages() {
 
 /* HISTÓRICO */
 
+/* SISTEMA DE PROJETOS */
+
+async function loadProjects() {
+    const data = await api("/api/projects");
+
+    const projectList = $("projectList");
+    projectList.innerHTML = "";
+
+    data.projects.forEach(project => {
+        const button = document.createElement("button");
+
+        button.className = "historyitem";
+        button.textContent = "📁 " + project.name;
+
+        button.onclick = () => {
+            openProject(project.id);
+        };
+
+        projectList.appendChild(button);
+    });
+}
+
+async function createProject() {
+    const name = prompt("Qual será o nome do projeto?");
+
+    if (!name || !name.trim()) return;
+
+    try {
+        const data = await api("/api/projects", {
+            method: "POST",
+            body: JSON.stringify({
+                name: name.trim()
+            })
+        });
+
+        await loadProjects();
+
+        addMessage(
+            "assistant",
+            `Projeto **${data.name}** criado com sucesso!`
+        );
+
+    } catch (error) {
+        alert("Erro ao criar projeto: " + error.message);
+    }
+}
+
+async function openProject(id) {
+    try {
+        const data = await api("/api/projects/" + id);
+
+        currentConversation = null;
+        clearMessages();
+
+        addMessage(
+            "assistant",
+            `# ${data.project.name}\n\n${data.project.description || "Projeto aberto com sucesso."}\n\nArquivos salvos: ${data.files.length}`
+        );
+
+    } catch (error) {
+        alert("Erro ao abrir projeto: " + error.message);
+    }
+}
+
+$("createProject").onclick = createProject;
+
 async function loadHistory() {
 
     const data = await api("/api/conversations");
@@ -841,6 +907,7 @@ async function initialize() {
         );
 
         await loadHistory();
+        await loadProjects();
 
     } catch (error) {
 

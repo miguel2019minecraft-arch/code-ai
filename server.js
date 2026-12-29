@@ -230,7 +230,42 @@ const server = http.createServer(async (req, res) => {
         }
 
         // FAVICON
+// ARQUIVOS ESTÁTICOS
+if (req.method === "GET" && url.pathname.startsWith("/")) {
+    const filePath = path.resolve(
+        __dirname,
+        "public",
+        "." + decodeURIComponent(url.pathname)
+    );
 
+    const publicPath = path.resolve(__dirname, "public");
+
+    if (
+        filePath.startsWith(publicPath + path.sep) &&
+        fs.existsSync(filePath) &&
+        fs.statSync(filePath).isFile()
+    ) {
+        const ext = path.extname(filePath).toLowerCase();
+
+        const mimeTypes = {
+            ".html": "text/html; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".json": "application/json; charset=utf-8",
+            ".svg": "image/svg+xml",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".ico": "image/x-icon"
+        };
+
+        res.writeHead(200, {
+            "Content-Type": mimeTypes[ext] || "application/octet-stream"
+        });
+
+        return fs.createReadStream(filePath).pipe(res);
+    }
+}
         if (
             req.method === "GET" &&
             url.pathname === "/favicon.svg"
